@@ -168,11 +168,12 @@ router.get(
 
       // Stats for the user's CNC jobs
       const statsResult = await db.query(`
-        SELECT 
+        SELECT
           COUNT(*) as total,
           COUNT(*) FILTER (WHERE status = 'active') as active,
           COUNT(*) FILTER (WHERE status = 'completed') as completed,
-          COUNT(*) FILTER (WHERE estimate_end_date < NOW() AND status = 'active') as overdue
+          COUNT(*) FILTER (WHERE estimate_end_date < NOW() AND status = 'active') as overdue,
+          COUNT(*) FILTER (WHERE status = 'active' AND estimate_end_date IS NULL) as no_deadline
         FROM cnc_job_cards WHERE assigned_to = $1
       `, [req.user.id]);
 
@@ -229,11 +230,12 @@ router.get(
 
       // Stats across all CNC jobs
       const statsResult = await db.query(`
-        SELECT 
+        SELECT
           COUNT(*) as total,
           COUNT(*) FILTER (WHERE status = 'active') as active,
           COUNT(*) FILTER (WHERE status = 'completed') as completed,
-          COUNT(*) FILTER (WHERE estimate_end_date < NOW() AND status = 'active') as overdue
+          COUNT(*) FILTER (WHERE estimate_end_date < NOW() AND status = 'active') as overdue,
+          COUNT(*) FILTER (WHERE status = 'active' AND estimate_end_date IS NULL) as no_deadline
         FROM cnc_job_cards
       `);
 

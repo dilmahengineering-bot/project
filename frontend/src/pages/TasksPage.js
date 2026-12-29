@@ -315,6 +315,10 @@ export default function TasksPage({ adminView = false }) {
                 <div className="stat-value" style={{color:'var(--danger)'}}>{cncStats.overdue || 0}</div>
                 <div className="stat-label">Overdue</div>
               </div>
+              <div className="stat-card" style={{textAlign:'center',padding:'16px'}}>
+                <div className="stat-value" style={{color:'#ea580c'}}>{cncStats.no_deadline || 0}</div>
+                <div className="stat-label">No Deadline</div>
+              </div>
             </div>
           )}
 
