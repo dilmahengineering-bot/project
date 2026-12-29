@@ -86,6 +86,7 @@ export default function CNCKanbanPage() {
   const [selectedJobCard, setSelectedJobCard] = useState(null);
   const [draggedCard, setDraggedCard] = useState(null);
   const [viewMode, setViewMode] = useState('active'); // 'active' or 'completed'
+  const [cardStats, setCardStats] = useState(null);
   const [, setTzRefreshKey] = useState(0);
 
   // Listen for timezone changes and force re-render so date helpers recalculate
@@ -189,6 +190,7 @@ export default function CNCKanbanPage() {
       }
 
       setJobCards(groupedByStage);
+      setCardStats(jobResponse.data.stats || null);
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to load job cards');
       console.error('Error loading job cards:', err);
@@ -337,27 +339,14 @@ export default function CNCKanbanPage() {
         <>
           {/* CNC Summary Stats */}
           {(() => {
-            const allCards = Object.values(jobCards).flat();
-            if (allCards.length === 0) return null;
-            const active = allCards.filter(j => j.status === 'active').length;
-            const completed = allCards.filter(j => j.status === 'completed').length;
-            const overdue = allCards.filter(j => {
-              if (j.status === 'completed' || !j.estimate_end_date) return false;
-              return new Date(j.estimate_end_date) < new Date();
-            }).length;
-            const dueSoon = allCards.filter(j => {
-              if (j.status === 'completed' || !j.estimate_end_date) return false;
-              const days = Math.ceil((new Date(j.estimate_end_date) - new Date()) / (1000 * 60 * 60 * 24));
-              return days >= 0 && days <= 5;
-            }).length;
-            const noDeadline = allCards.filter(j => j.status === 'active' && !j.estimate_end_date).length;
+            if (!cardStats) return null;
             const stats = [
-              { label: 'Total', value: allCards.length, icon: '📊', color: '#4f46e5', bg: '#ede9fe' },
-              { label: 'Active', value: active, icon: '⚙️', color: '#0891b2', bg: '#cffafe' },
-              { label: 'Completed', value: completed, icon: '✅', color: '#059669', bg: '#d1fae5' },
-              { label: 'Overdue', value: overdue, icon: '🚨', color: '#dc2626', bg: '#fee2e2' },
-              { label: 'Due ≤ 5 Days', value: dueSoon, icon: '⚠️', color: '#d97706', bg: '#fef3c7' },
-              { label: 'No Deadline', value: noDeadline, icon: '📅', color: '#ea580c', bg: '#ffedd5' },
+              { label: 'Total', value: parseInt(cardStats.total) || 0, icon: '📊', color: '#4f46e5', bg: '#ede9fe' },
+              { label: 'Active', value: parseInt(cardStats.active) || 0, icon: '⚙️', color: '#0891b2', bg: '#cffafe' },
+              { label: 'Completed', value: parseInt(cardStats.completed) || 0, icon: '✅', color: '#059669', bg: '#d1fae5' },
+              { label: 'Overdue', value: parseInt(cardStats.overdue) || 0, icon: '🚨', color: '#dc2626', bg: '#fee2e2' },
+              { label: 'Due ≤ 5 Days', value: parseInt(cardStats.due_soon) || 0, icon: '⚠️', color: '#d97706', bg: '#fef3c7' },
+              { label: 'No Deadline', value: parseInt(cardStats.no_deadline) || 0, icon: '📅', color: '#ea580c', bg: '#ffedd5' },
             ];
             return (
               <div className="stats-grid" style={{marginBottom:'20px'}}>

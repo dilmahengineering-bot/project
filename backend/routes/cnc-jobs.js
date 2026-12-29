@@ -315,6 +315,25 @@ router.get(
       const countResult = await db.query(countQuery, countParams);
       const total = countResult.rows[0].total;
 
+      // Stats across ALL statuses for this scope (not just the status being filtered to above) —
+      // callers that only ever fetch status=active still get an accurate Completed/Total count.
+      let statsQuery = `
+        SELECT
+          COUNT(*) as total,
+          COUNT(*) FILTER (WHERE status = 'active') as active,
+          COUNT(*) FILTER (WHERE status = 'completed') as completed,
+          COUNT(*) FILTER (WHERE estimate_end_date < NOW() AND status = 'active') as overdue,
+          COUNT(*) FILTER (WHERE estimate_end_date BETWEEN NOW() AND NOW() + INTERVAL '5 days' AND status = 'active') as due_soon,
+          COUNT(*) FILTER (WHERE status = 'active' AND estimate_end_date IS NULL) as no_deadline
+        FROM cnc_job_cards WHERE 1=1
+      `;
+      const statsParams = [];
+      if (workflow_id) {
+        statsQuery += ` AND workflow_id = $${statsParams.length + 1}`;
+        statsParams.push(workflow_id);
+      }
+      const statsResult = await db.query(statsQuery, statsParams);
+
       res.json({
         data: result.rows,
         pagination: {
@@ -322,7 +341,8 @@ router.get(
           page,
           limit,
           pages: Math.ceil(total / limit)
-        }
+        },
+        stats: statsResult.rows[0]
       });
     } catch (error) {
       console.error('Error fetching job cards:', error);
