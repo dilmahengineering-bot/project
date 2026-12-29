@@ -45,9 +45,6 @@ async function sendWhatsAppMessage(toNumber, message) {
       return { success: false, reason: 'Invalid phone format' };
     }
 
-    // Remove + from number for WaSender API (it expects 1234567890 format or with +)
-    const phoneNumber = toNumber.replace('+', '');
-
     // Send message via WaSender
     // WaSender endpoint: POST /send-message
     const response = await wasenderClient.post('/send-message', {
@@ -133,14 +130,15 @@ Please log in to your dashboard to see full details and manage your tasks effici
  */
 async function sendDashboardSummary(toNumber, summaryData) {
   try {
-    const message = `📊 Dashboard Summary
+    const message = `📊 TaskFlow Dashboard Summary
 
-Tasks: ${summaryData.tasks || 0}
-Completed: ${summaryData.completed || 0}
-In Progress: ${summaryData.inProgress || 0}
+Tasks Count: ${summaryData.tasksCount || 0}
+Tasks Completed: ${summaryData.tasksCompleted || 0}
 
-CNC Jobs: ${summaryData.cncJobs || 0}
-Active: ${summaryData.active || 0}`;
+CNC Jobs: ${summaryData.cncJobsCount || 0}
+CNC Jobs Active: ${summaryData.cncJobsActive || 0}
+
+Time: ${summaryData.time || 'Check your dashboard'}`;
 
     return await sendWhatsAppMessage(toNumber, message);
   } catch (error) {

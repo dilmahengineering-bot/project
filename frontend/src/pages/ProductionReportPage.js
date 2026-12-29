@@ -4,9 +4,12 @@ import api from '../utils/api';
 import toast from 'react-hot-toast';
 import './ProductionReportPage.css';
 
+// Must match the day/night shift boundary used by GanttPage, PlanningPage, and the
+// backend planning engine (DAY_START/DAY_END = 7/19) so a job's shift label is consistent
+// across every screen and report.
 const SHIFT_CONFIG = {
-  day: { start: 6, end: 18, label: 'Day Shift (06:00–18:00)', color: '#fef3c7' },
-  night: { start: 18, end: 6, label: 'Night Shift (18:00–06:00)', color: '#e0e7ff' },
+  day: { start: 7, end: 19, label: 'Day Shift (07:00–19:00)', color: '#fef3c7' },
+  night: { start: 19, end: 7, label: 'Night Shift (19:00–07:00)', color: '#e0e7ff' },
 };
 
 const STATUS_LABELS = {

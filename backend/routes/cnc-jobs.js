@@ -703,21 +703,30 @@ router.put(
 
       if (deadlineChanged && req.user.role !== 'admin') {
         const deadlineChanges = await db.query(
-          `SELECT COUNT(*) as count FROM cnc_job_card_history 
-           WHERE job_card_id = $1 AND action_type = 'deadline_changed' AND user_id = $2`,
-          [id, req.user.id]
+          `SELECT COUNT(*) as count FROM cnc_job_card_history
+           WHERE job_card_id = $1 AND action_type = 'deadline_changed'`,
+          [id]
         );
         if (parseInt(deadlineChanges.rows[0].count) > 0) {
           return res.status(403).json({ error: 'You have already changed the estimate end date once. Please request an extension.' });
         }
       }
 
-      // Build dynamic update query
+      // Build dynamic update query (whitelist columns — never build identifiers from user input)
+      const ALLOWED_UPDATE_FIELDS = new Set([
+        'job_name', 'machine_name', 'client_name', 'part_number', 'subjob_card_number',
+        'manufacturing_type', 'job_date', 'estimate_end_date', 'extended_estimate_end_date',
+        'assigned_to', 'priority', 'status', 'notes', 'quantity', 'material', 'drawing_number',
+        'tolerance', 'surface_finish', 'item_code', 'dimension', 'pr_number', 'po_number',
+        'estimated_delivery_date'
+      ]);
+
       const updateFields = [];
       const updateValues = [id];
       let paramCount = 2;
 
       for (const [key, value] of Object.entries(updates)) {
+        if (!ALLOWED_UPDATE_FIELDS.has(key)) continue;
         updateFields.push(`${key} = $${paramCount}`);
         updateValues.push(value);
         paramCount++;
@@ -846,8 +855,8 @@ router.post(
 
       // Update job card: mark as completed and archive (sets status='completed', is_active=false)
       const result = await client.query(
-        `UPDATE cnc_job_cards 
-         SET status = 'completed', actual_end_date = NOW() 
+        `UPDATE cnc_job_cards
+         SET status = 'completed', actual_end_date = NOW(), is_active = false
          WHERE id = $1 RETURNING *`,
         [id]
       );
@@ -984,6 +993,7 @@ router.put('/extensions/:extId', authenticate, requireAdmin, async (req, res) =>
 router.post(
   '/:id/reference-image',
   authenticate,
+  denyGuest,
   upload.single('reference_image'),
   async (req, res) => {
     try {
@@ -1064,7 +1074,7 @@ router.get('/:id/reference-image', authenticate, async (req, res) => {
 });
 
 // Delete reference image for job card
-router.delete('/:id/reference-image', authenticate, async (req, res) => {
+router.delete('/:id/reference-image', authenticate, denyGuest, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -1098,6 +1108,7 @@ router.delete('/:id/reference-image', authenticate, async (req, res) => {
 router.post(
   '/:id/attachments',
   authenticate,
+  denyGuest,
   upload.single('file'),
   async (req, res) => {
     try {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GanttPage from './GanttPage';
 import CNCKanbanPage from './CNCKanbanPage';
@@ -19,11 +19,12 @@ export default function DisplayRotationPage() {
   const fullscreenRef = useRef(null);
 
   // Setup hourly voice announcements
+  const voiceOptions = useMemo(() => ({ rate: 1, pitch: 1, volume: 1 }), []);
   const { voiceEnabled, setVoiceEnabled } = useHourlyAnnouncements(
     entries,
     machines,
     isFullscreen && currentView === 'gantt' && isRunning,
-    { rate: 1, pitch: 1, volume: 1 }
+    voiceOptions
   );
 
   // Handle entries loaded from Gantt Chart

@@ -156,12 +156,12 @@ router.put('/:id', authenticate, async (req, res) => {
     const deadlineChanged = normalizedNewDeadline && normalizedNewDeadline !== normalizedOldDeadline;
     
     if (deadlineChanged && req.user.role !== 'admin') {
-      // Non-admins can only change deadline ONCE
-      // Check if deadline has already been changed by this user
+      // Non-admins can only change deadline ONCE per task (regardless of who made the earlier change,
+      // e.g. after a reassignment — otherwise a new assignee could change it again)
       const deadlineChanges = await db.query(
-        `SELECT COUNT(*) as count FROM task_history 
-         WHERE task_id = $1 AND action_type = 'deadline_changed' AND user_id = $2`,
-        [req.params.id, req.user.id]
+        `SELECT COUNT(*) as count FROM task_history
+         WHERE task_id = $1 AND action_type = 'deadline_changed'`,
+        [req.params.id]
       );
       
       const changeCount = parseInt(deadlineChanges.rows[0].count);
@@ -200,6 +200,9 @@ router.put('/:id', authenticate, async (req, res) => {
 router.put('/:id/complete', authenticate, async (req, res) => {
   try {
     const result = await db.query('UPDATE tasks SET status = $1 WHERE id = $2 RETURNING *', ['completed', req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
     await logHistory(req.params.id, 'completed', req.user.id, 'Task marked as completed');
     
     // Broadcast task completion

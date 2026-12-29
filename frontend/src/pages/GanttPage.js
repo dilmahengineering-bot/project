@@ -814,7 +814,7 @@ export default function GanttPage({ hideLayout = false, onEntriesLoad = null }) 
             )}
             {hoveredEntry.assigned_to_name && <div className="tooltip-detail">👤 {hoveredEntry.assigned_to_name}</div>}
             {hoveredEntry.machine_name && <div className="tooltip-detail">🖥️ {hoveredEntry.machine_name}</div>}
-            <div className="tooltip-hint">Double-click to edit • Drag to move</div>
+            <div className="tooltip-hint">Read-only view</div>
           </div>
         )}
 

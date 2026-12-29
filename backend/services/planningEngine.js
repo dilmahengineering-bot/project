@@ -341,6 +341,11 @@ class PlanningEngine {
    * Build shift-aware time segments for a job
    */
   static _buildShiftSegments(startTime, totalMinutes, shiftType = 'day') {
+    if (!totalMinutes || totalMinutes <= 0) {
+      // Zero/missing duration: anchor a zero-length segment so callers always get a valid start/end
+      return [{ start: new Date(startTime), end: new Date(startTime) }];
+    }
+
     const segments = [];
     let currentTime = new Date(startTime);
     let remainingMinutes = totalMinutes;

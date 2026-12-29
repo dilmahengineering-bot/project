@@ -64,8 +64,6 @@ class SocketService {
 
   // Unsubscribe from an event
   off(eventName, callback) {
-    if (!this.socket) return;
-
     if (this.listeners.has(eventName)) {
       const callbacks = this.listeners.get(eventName);
       const index = callbacks.indexOf(callback);
@@ -74,6 +72,7 @@ class SocketService {
       }
     }
 
+    if (!this.socket) return;
     this.socket.off(eventName, callback);
   }
 

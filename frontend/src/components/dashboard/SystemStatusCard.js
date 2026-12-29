@@ -6,7 +6,7 @@ import './SystemStatusCard.css';
 export default function SystemStatusCard() {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [tzInfo, setTzInfo] = useState(null);
-  const [uptime, setUptime] = useState(0);
+  const [uptime, setUptime] = useState({ hours: 0, minutes: 0 });
 
   // Update time every second
   useEffect(() => {

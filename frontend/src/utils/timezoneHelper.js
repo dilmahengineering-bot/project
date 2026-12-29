@@ -78,6 +78,9 @@ export function getNowInSLST() {
     getMinutes() { return this.minute; },
     getSeconds() { return this.second; },
     getTime() { return this._originalUTC.getTime(); },
+    // Lets the object participate directly in <, <=, >, >=, and arithmetic (e.g. `start <= now`)
+    // by falling back to its timestamp instead of coercing to "[object Object]" -> NaN.
+    valueOf() { return this._originalUTC.getTime(); },
   };
   
   if (typeof window !== 'undefined' && window.__DEBUG_TZ) {
@@ -136,6 +139,9 @@ export function convertToSLST(date) {
     getMinutes() { return this.minute; },
     getSeconds() { return this.second; },
     getTime() { return this._originalUTC.getTime(); },
+    // Lets the object participate directly in <, <=, >, >=, and arithmetic (e.g. `start <= now`)
+    // by falling back to its timestamp instead of coercing to "[object Object]" -> NaN.
+    valueOf() { return this._originalUTC.getTime(); },
   };
 }
 

@@ -12,7 +12,7 @@ import { getNowInSLST } from '../utils/timezoneHelper';
  */
 export const useHourlyAnnouncements = (entries, machines, isActive = true, options = {}) => {
   const scanIntervalRef = useRef(null);
-  const announcedJobsRef = useRef(new Set());
+  const announcedJobsRef = useRef(new Map()); // job.id -> planned_start_time already announced for
   const [voiceEnabled, setVoiceEnabled] = useState(true);
 
   useEffect(() => {
@@ -50,13 +50,12 @@ export const useHourlyAnnouncements = (entries, machines, isActive = true, optio
         return start > now && start <= twoHoursFromNow;
       });
 
-      // Announce each upcoming job only once
+      // Announce each upcoming job only once (re-announce if its start time actually changes)
       if (voiceEnabled && upcomingJobs.length > 0) {
         upcomingJobs.forEach(job => {
-          const jobKey = `${job.id}-${job.planned_start_time}`;
-          if (!announcedJobsRef.current.has(jobKey)) {
-            announcedJobsRef.current.add(jobKey);
-            
+          if (announcedJobsRef.current.get(job.id) !== job.planned_start_time) {
+            announcedJobsRef.current.set(job.id, job.planned_start_time);
+
             // Announce this job
             const announcement = `Next job alert: ${job.job_card_number}. ${job.job_name}. On machine ${job.machine_name}. Starts at ${formatTimeCompact(job.planned_start_time)}.`;
             voiceAnnouncer.announceWithBell(announcement, options).catch(err => {
@@ -66,16 +65,15 @@ export const useHourlyAnnouncements = (entries, machines, isActive = true, optio
         });
       }
 
-      // Clean up announced jobs that are now past 2-hour window
-      const keysToDelete = [];
-      announcedJobsRef.current.forEach(key => {
-        const [jobIdStr, timeStr] = key.split('-');
-        const jobStartTime = new Date(timeStr);
+      // Clean up announced jobs that are now past the 2-hour window
+      const idsToDelete = [];
+      announcedJobsRef.current.forEach((startTimeStr, jobId) => {
+        const jobStartTime = new Date(startTimeStr);
         if (jobStartTime <= now || jobStartTime > twoHoursFromNow) {
-          keysToDelete.push(key);
+          idsToDelete.push(jobId);
         }
       });
-      keysToDelete.forEach(key => announcedJobsRef.current.delete(key));
+      idsToDelete.forEach(jobId => announcedJobsRef.current.delete(jobId));
     };
 
     // Format time in HH:mm format

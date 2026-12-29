@@ -298,10 +298,11 @@ router.get('/pdf', authenticate, requireAdmin, async (req, res) => {
 // Dashboard stats
 router.get('/stats', authenticate, async (req, res) => {
   try {
-    const userFilter = req.user.role !== 'admin' ? `AND (assigned_to = '${req.user.id}' OR created_by = '${req.user.id}')` : '';
-    
+    const isAdmin = req.user.role === 'admin';
+    const userFilter = isAdmin ? '' : 'AND (assigned_to = $1 OR created_by = $1)';
+
     const stats = await db.query(`
-      SELECT 
+      SELECT
         COUNT(*) as total,
         COUNT(*) FILTER (WHERE status = 'pending') as pending,
         COUNT(*) FILTER (WHERE status = 'in_progress') as in_progress,
@@ -310,16 +311,16 @@ router.get('/stats', authenticate, async (req, res) => {
         COUNT(*) FILTER (WHERE (extended_deadline IS NOT NULL AND extended_deadline < NOW() OR extended_deadline IS NULL AND deadline < NOW()) AND status NOT IN ('completed','archived')) as overdue,
         COUNT(*) FILTER (WHERE deadline BETWEEN NOW() AND NOW() + INTERVAL '3 days' AND status NOT IN ('completed','archived')) as due_soon
       FROM tasks WHERE 1=1 ${userFilter}
-    `);
+    `, isAdmin ? [] : [req.user.id]);
 
     const pending_extensions = req.user.role === 'admin'
       ? await db.query("SELECT COUNT(*) as count FROM deadline_extensions WHERE approval_status = 'pending'")
       : { rows: [{ count: 0 }] };
 
     // CNC stats
-    const cncFilter = req.user.role !== 'admin' ? `AND assigned_to = '${req.user.id}'` : '';
+    const cncFilter = isAdmin ? '' : 'AND assigned_to = $1';
     const cncStats = await db.query(`
-      SELECT 
+      SELECT
         COUNT(*) as total,
         COUNT(*) FILTER (WHERE status = 'active') as active,
         COUNT(*) FILTER (WHERE status = 'completed') as completed,
@@ -328,7 +329,7 @@ router.get('/stats', authenticate, async (req, res) => {
         COUNT(*) FILTER (WHERE estimate_end_date BETWEEN NOW() AND NOW() + INTERVAL '5 days' AND status = 'active') as due_soon,
         COUNT(*) FILTER (WHERE status = 'active' AND estimate_end_date IS NOT NULL) as with_deadline
       FROM cnc_job_cards WHERE 1=1 ${cncFilter}
-    `);
+    `, isAdmin ? [] : [req.user.id]);
 
     const cncPendingExt = req.user.role === 'admin'
       ? await db.query("SELECT COUNT(*) as count FROM cnc_deadline_extensions WHERE approval_status = 'pending'")

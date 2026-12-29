@@ -20,12 +20,12 @@ router.get('/system-summary', authenticate, requireAdmin, async (req, res) => {
 
     // Get task statistics
     const tasksResult = await db.query(`
-      SELECT 
+      SELECT
         COUNT(*) as total,
-        SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) as completed,
-        SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END) as in_progress,
-        SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) as pending,
-        SUM(CASE WHEN priority = 'High' THEN 1 ELSE 0 END) as high_priority
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+        SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+        SUM(CASE WHEN priority = 'high' THEN 1 ELSE 0 END) as high_priority
       FROM tasks
     `);
 
@@ -40,13 +40,14 @@ router.get('/system-summary', authenticate, requireAdmin, async (req, res) => {
 
     try {
       const cncResult = await db.query(`
-        SELECT 
+        SELECT
           COUNT(*) as total,
-          SUM(CASE WHEN status = 'Completed' THEN 1 ELSE 0 END) as completed,
-          SUM(CASE WHEN status = 'Active' THEN 1 ELSE 0 END) as active,
-          SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) as pending,
-          SUM(CASE WHEN priority = 'High' THEN 1 ELSE 0 END) as high_priority
-        FROM cnc_jobs
+          SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed,
+          SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active,
+          SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+          SUM(CASE WHEN priority = 'high' THEN 1 ELSE 0 END) as high_priority
+        FROM cnc_job_cards
+        WHERE is_active = true
       `);
 
       if (cncResult.rows[0]) {
