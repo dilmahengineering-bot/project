@@ -96,22 +96,28 @@ export default function CNCJobCardModal({ jobCard, workflow, onClose, onSave, is
     }
   }, [jobCard, workflow]);
 
+  const loadReferenceImage = async () => {
+    if (!jobCard) return;
+    try {
+      // The endpoint requires auth, so it must be fetched via the authenticated
+      // axios instance as a blob — a plain <img src="..."> can't send the Bearer token.
+      const imageRes = await api.get(`/cnc-jobs/${jobCard.id}/reference-image`, { responseType: 'blob' });
+      const blobUrl = window.URL.createObjectURL(new Blob([imageRes.data]));
+      setReferenceImage(blobUrl);
+    } catch (err) {
+      // No reference image found, that's okay
+      setReferenceImage(null);
+    }
+  };
+
   const loadDetail = async () => {
     if (!jobCard) return;
     try {
       const res = await cncJobService.getJobCard(jobCard.id);
       setDetail(res.data);
       setAttachments(res.data.attachments || []);
-      
-      // Load reference image if it exists
-      try {
-        const imageRes = await api.get(`/cnc-jobs/${jobCard.id}/reference-image`, { responseType: 'blob' });
-        const blobUrl = window.URL.createObjectURL(new Blob([imageRes.data]));
-        setReferenceImage(blobUrl);
-      } catch (err) {
-        // No reference image found, that's okay
-        setReferenceImage(null);
-      }
+
+      await loadReferenceImage();
 
       // Load related tasks
       try {
@@ -192,13 +198,15 @@ export default function CNCJobCardModal({ jobCard, workflow, onClose, onSave, is
       formData.append('reference_image', file);
 
       // Upload to a dedicated endpoint
-      const response = await api.post(`/cnc-jobs/${jobCard.id}/reference-image`, formData, {
+      await api.post(`/cnc-jobs/${jobCard.id}/reference-image`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
       });
 
-      setReferenceImage(response.data.reference_image_url);
+      // Re-fetch as an authenticated blob — the raw URL in the upload response isn't
+      // directly usable in an <img src>: it requires auth and isn't a blob URL.
+      await loadReferenceImage();
       toast.success('Reference image uploaded successfully');
     } catch (err) {
       setSubmitError(err.response?.data?.error || 'Failed to upload image');
